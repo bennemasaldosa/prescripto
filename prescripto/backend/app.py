@@ -5,9 +5,10 @@ from functools import wraps
 import os
 import re
 import pytesseract
-from PIL import Image
+from PIL import Image, ImageEnhance, ImageOps
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
+import pillow_avif
 import requests
 from datetime import datetime
 
@@ -223,7 +224,9 @@ def update_profile():
 @login_required
 def get_medicines():
     """Fetch all saved medicines for logged in user"""
+    print(f"DEBUG: Fetching medicines for user {session.get('user_id')}")
     all_items = ScheduleItem.query.filter_by(user_id=session['user_id']).all()
+    print(f"DEBUG: Found {len(all_items)} items")
     return jsonify([item.to_dict() for item in all_items])
 
 @app.route('/save_medicine', methods=['POST'])
@@ -235,6 +238,8 @@ def save_medicine():
     time_of_day = data.get('time_of_day')
     instructions = data.get('instructions', '')
 
+    print(f"DEBUG: Saving medicine '{medicine}' for user {session.get('user_id')} at {time_of_day}")
+
     if not medicine or not time_of_day:
         return jsonify({"error": "Missing medicine_name or time_of_day"}), 400
 
@@ -245,10 +250,56 @@ def save_medicine():
         instructions=instructions
     )
     
-    db.session.add(new_item)
-    db.session.commit()
+    try:
+        db.session.add(new_item)
+        db.session.commit()
+        print(f"DEBUG: Saved successfully with ID {new_item.id}")
+    except Exception as e:
+        db.session.rollback()
+        print(f"DEBUG: Save failed: {str(e)}")
+        return jsonify({"error": str(e)}), 500
 
     return jsonify({"message": "Medicine saved successfully!", "item": new_item.to_dict()}), 201
+
+@app.route('/delete_medicine/<int:item_id>', methods=['DELETE'])
+@login_required
+def delete_medicine(item_id):
+    """Delete a medicine schedule item"""
+    item = ScheduleItem.query.filter_by(id=item_id, user_id=session['user_id']).first()
+    if not item:
+        return jsonify({"error": "Item not found"}), 404
+        
+    db.session.delete(item)
+    db.session.commit()
+    return jsonify({"success": True, "message": "Medicine deleted"}), 200
+
+@app.route('/update_medicine/<int:item_id>', methods=['POST'])
+@login_required
+def update_medicine(item_id):
+    """Update medicine time_of_day"""
+    data = request.json
+    item = ScheduleItem.query.filter_by(id=item_id, user_id=session['user_id']).first()
+    if not item:
+        return jsonify({"error": "Item not found"}), 404
+        
+    if 'time_of_day' in data:
+        item.time_of_day = data['time_of_day']
+        db.session.commit()
+        return jsonify({"success": True, "message": "Medicine updated", "item": item.to_dict()}), 200
+    
+    return jsonify({"error": "Missing time_of_day"}), 400
+
+# --- OCR HELPERS ---
+def get_purpose(text):
+    """Helper to categorize medicine based on name/keywords"""
+    text_lower = text.lower()
+    if 'fever' in text_lower or 'pain' in text_lower or 'paracetamol' in text_lower or 'dolo' in text_lower:
+        return "Fever / Pain relief"
+    elif 'infection' in text_lower or 'amoxicillin' in text_lower:
+        return "Antibiotic"
+    elif 'vitamin' in text_lower or 'calcium' in text_lower:
+        return "Supplement"
+    return "Medicine"
 
 # --- OCR & EXTERNAL API ROUTES ---
 
@@ -264,38 +315,80 @@ def upload_prescription():
         return jsonify({"error": "No selected file"}), 400
         
     try:
-        img = Image.open(file.stream)
-        extracted_text = pytesseract.image_to_string(img)
+        # Preprocessing for better OCR accuracy on reflective strips
+        img = Image.open(file.stream).convert('L')
+        enhancer = ImageEnhance.Contrast(img)
+        img = enhancer.enhance(2.0)
         
-        keywords = ['mg', 'ml', 'tablet', 'capsule', 'syrup', 'dr.', 'dr', 'doctor', 'clinic', 'hospital', 'rx', 'prescription', 'take', 'daily']
+        # Use Page Segmentation Mode 3 (Fully automatic) or 11 (Sparse text)
+        extracted_text = pytesseract.image_to_string(img, config='--psm 3')
+        
+        # Debug print (visible in server logs)
+        print(f"DEBUG OCR Extracted: {extracted_text}")
+        
+        # Broader list including medicine names and strip markers
+        keywords = [
+            'mg', 'ml', 'tablet', 'capsule', 'syrup', 'dr.', 'dr', 'doctor', 
+            'clinic', 'hospital', 'rx', 'prescription', 'take', 'daily',
+            'dolo', 'paracetamol', 'calcium', 'vitamin', 'amoxicillin', 
+            'tablets', 'strip', 'ip', 'usp', '650', '500'
+        ]
         text_lower = extracted_text.lower()
         
-        if len(text_lower.strip()) < 10 or not any(kw in text_lower for kw in keywords):
+        # Check for common medicine strip patterns like "Name-650" or "Name 500mg"
+        # Matches capitalized words followed by numbers/strength
+        med_pattern = re.compile(r'([A-Za-z]{3,}[- ]?\d+)')
+        pattern_matches = med_pattern.findall(extracted_text)
+        
+        # If very little text found
+        if len(text_lower.strip()) < 3:
             return jsonify({
-                "error": "No prescription found in the given image, make sure you have uploaded the precise prescription. Please try again with a clear image."
+                "error": "The picture does not contains any prescription or medicine in it. (Text too short)"
             }), 400
             
         results = []
         lines = extracted_text.split('\n')
         
+        # Deduplication set
+        seen_names = set()
+        
+        # Process regex matches first
+        for match in pattern_matches:
+            match_clean = match.strip()
+            if len(match_clean) > 3 and match_clean.lower() not in seen_names:
+                results.append({
+                    "name": match_clean,
+                    "purpose": get_purpose(match_clean),
+                    "time": "General"
+                })
+                seen_names.add(match_clean.lower())
+
         for line in lines:
             line = line.strip()
-            if not line or len(line) < 5:
+            if not line or len(line) < 3:
                 continue
                 
             line_lower = line.lower()
             
-            if 'mg' in line_lower or 'ml' in line_lower or 'tablet' in line_lower:
-                purpose = "Medicine"
+            # Skip if we already captured this via regex
+            if any(name in line_lower for name in seen_names):
+                continue
+
+            # Check for medicine indicators or common names
+            indicators = ['mg', 'ml', 'tablet', 'dolo', 'paracetamol', 'calcium', 'vitamin', 'amoxicillin', 'tablets', 'ip', 'usp']
+            is_med = any(kw in line_lower for kw in indicators)
+            
+            if is_med:
+                name = line
+                # Cleanup common artifacts
+                name = re.sub(r'[^a-zA-Z0-9\s-]', '', name).strip()
+                
+                if len(name) < 3 or name.lower() in seen_names:
+                    continue
+
+                purpose = get_purpose(name)
                 time = "General"
                 
-                if 'fever' in line_lower or 'pain' in line_lower or 'paracetamol' in line_lower:
-                    purpose = "Fever / Pain relief"
-                elif 'infection' in line_lower or 'amoxicillin' in line_lower:
-                    purpose = "Antibiotic"
-                elif 'vitamin' in line_lower or 'calcium' in line_lower:
-                    purpose = "Supplement"
-                    
                 if 'morning' in line_lower or 'breakfast' in line_lower:
                     time = "Morning"
                 elif 'afternoon' in line_lower or 'lunch' in line_lower:
@@ -304,14 +397,15 @@ def upload_prescription():
                     time = "Night"
                     
                 results.append({
-                    "name": line,
+                    "name": name,
                     "purpose": purpose,
                     "time": time
                 })
+                seen_names.add(name.lower())
         
         if not results:
              return jsonify({
-                "error": "Text was found but no recognizable medicines could be extracted. Please ensure the prescription is legible."
+                "error": "The picture does not contains any prescription or medicine in it."
             }), 400
             
         return jsonify({"medicines": results}), 200

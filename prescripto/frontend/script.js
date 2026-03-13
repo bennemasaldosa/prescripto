@@ -3,140 +3,53 @@ document.addEventListener('DOMContentLoaded', () => {
     const sidebarToggle = document.getElementById('sidebar-toggle');
     const sidebar = document.getElementById('sidebar');
 
-    sidebarToggle.addEventListener('click', () => {
-        sidebar.classList.toggle('active');
-    });
-
-    // Initialize Chart.js
-    const ctx = document.getElementById('complianceChart');
-    if (ctx) {
-        new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: ['Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'],
-                datasets: [
-                    {
-                        label: 'Compliance %',
-                        data: [30, 25, 35, 28, 45, 35, 65, 55, 60, 36, 40, 52],
-                        borderColor: '#0284c7', /* var(--clr-blue) */
-                        backgroundColor: 'rgba(2, 132, 199, 0.1)',
-                        borderWidth: 2,
-                        fill: true,
-                        tension: 0.4,
-                        pointBackgroundColor: '#ffffff',
-                        pointBorderColor: '#0284c7',
-                        pointBorderWidth: 2,
-                        pointRadius: 4,
-                        pointHoverRadius: 6
-                    },
-                    {
-                        label: 'Prescriptions',
-                        data: [23, 11, 22, 27, 13, 22, 37, 21, 44, 22, 30, 45],
-                        borderColor: '#818cf8',
-                        backgroundColor: 'rgba(129, 140, 248, 0.1)',
-                        borderWidth: 2,
-                        fill: true,
-                        tension: 0.4,
-                        pointBackgroundColor: '#ffffff',
-                        pointBorderColor: '#818cf8',
-                        pointBorderWidth: 2,
-                        pointRadius: 4,
-                        pointHoverRadius: 6
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'top',
-                        align: 'start',
-                        labels: {
-                            usePointStyle: true,
-                            boxWidth: 8,
-                            padding: 20,
-                            color: '#64748b'
-                        }
-                    },
-                    tooltip: {
-                        mode: 'index',
-                        intersect: false,
-                        backgroundColor: '#ffffff',
-                        titleColor: '#0f172a',
-                        bodyColor: '#64748b',
-                        borderColor: '#e2e8f0',
-                        borderWidth: 1,
-                        padding: 10,
-                        boxPadding: 4
-                    }
-                },
-                scales: {
-                    x: {
-                        grid: {
-                            display: false,
-                            drawBorder: false
-                        },
-                        ticks: {
-                            color: '#64748b',
-                            font: {
-                                size: 12
-                            }
-                        }
-                    },
-                    y: {
-                        grid: {
-                            color: '#e2e8f0',
-                            drawBorder: false,
-                            borderDash: [5, 5]
-                        },
-                        ticks: {
-                            color: '#64748b',
-                            stepSize: 20,
-                            font: {
-                                size: 12
-                            }
-                        },
-                        min: 0,
-                        max: 100
-                    }
-                },
-                interaction: {
-                    mode: 'nearest',
-                    axis: 'x',
-                    intersect: false
-                }
-            }
-        });
-
-        // Make Chart Options functional
-        const chartOptions = document.querySelectorAll('.chart-options button');
-        chartOptions.forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                chartOptions.forEach(b => b.classList.remove('active'));
-                const target = e.target;
-                target.classList.add('active');
-
-                const chartArea = Chart.getChart(ctx);
-                if (!chartArea) return;
-
-                if (target.textContent === 'Day') {
-                    chartArea.data.labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-                    chartArea.data.datasets[0].data = [80, 85, 90, 85, 95, 90, 100];
-                    chartArea.data.datasets[1].data = [2, 1, 3, 2, 4, 3, 5];
-                } else if (target.textContent === 'Week') {
-                    chartArea.data.labels = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
-                    chartArea.data.datasets[0].data = [75, 80, 85, 90];
-                    chartArea.data.datasets[1].data = [10, 15, 12, 18];
-                } else {
-                    chartArea.data.labels = ['Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'];
-                    chartArea.data.datasets[0].data = [30, 25, 35, 28, 45, 35, 65, 55, 60, 36, 40, 52];
-                    chartArea.data.datasets[1].data = [23, 11, 22, 27, 13, 22, 37, 21, 44, 22, 30, 45];
-                }
-                chartArea.update();
-            });
+    if (sidebarToggle && sidebar) {
+        sidebarToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('active');
         });
     }
+
+    // --- Theme System ---
+    const setTheme = (theme) => {
+        if (theme === 'dark') {
+            document.body.classList.add('dark-mode');
+            localStorage.setItem('prescripto_theme', 'dark');
+        } else {
+            document.body.classList.remove('dark-mode');
+            localStorage.setItem('prescripto_theme', 'light');
+        }
+    };
+
+    // Initialize Theme
+    const savedTheme = localStorage.getItem('prescripto_theme') || 'light';
+    setTheme(savedTheme);
+
+    // --- Dynamic Suggestions Logic ---
+    const helpSuggestions = [
+        { icon: 'fa-droplet', text: 'Stay hydrated! Aim for at least 8 glasses of water today.' },
+        { icon: 'fa-apple-whole', text: 'Eating a balanced diet helps your body recover faster.' },
+        { icon: 'fa-walking', text: 'A short 10-minute walk can boost your mood and circulation.' },
+        { icon: 'fa-moon', text: 'Prioritize 7-8 hours of sleep for optimal cognitive health.' },
+        { icon: 'fa-heart-pulse', text: 'Regular exercise is key to long-term cardiovascular health.' }
+    ];
+
+    const updateSuggestions = () => {
+        const suggestList = document.getElementById('suggestions-content');
+        if (!suggestList) return;
+
+        const random = helpSuggestions[Math.floor(Math.random() * helpSuggestions.length)];
+        
+        suggestList.innerHTML = `
+            <div class="suggestion-item active">
+                <i class="fa-solid ${random.icon}"></i>
+                <p>${random.text}</p>
+            </div>
+        `;
+    };
+
+    // Initialize Suggestions
+    updateSuggestions();
+    setInterval(updateSuggestions, 10000); // Rotate every 10 seconds
 
     // Identify current page based on URL to apply correct active state logic
     const currentPath = window.location.pathname;
@@ -160,20 +73,31 @@ document.addEventListener('DOMContentLoaded', () => {
     const uploadResult = document.getElementById('upload-result');
     const extractedList = document.getElementById('extracted-medicines');
 
-    uploadArea.addEventListener('click', () => {
-        fileInput.click();
-    });
+    if (uploadArea) {
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
 
-    uploadArea.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        uploadArea.classList.add('dragover');
-    });
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
 
-    uploadArea.addEventListener('dragleave', () => {
-        uploadArea.classList.remove('dragover');
-    });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                handleUpload(e.dataTransfer.files[0]);
+            }
+        });
+    }
 
     function handleUpload(file) {
+        if (!uploadArea) return;
         uploadArea.innerHTML = '<i class="fa-solid fa-spinner fa-spin upload-icon"></i><p>Extracting medicines...</p>';
 
         const formData = new FormData();
@@ -191,17 +115,23 @@ document.addEventListener('DOMContentLoaded', () => {
             return data;
         })
         .then(data => {
-            uploadArea.classList.add('hidden');
-            uploadResult.classList.remove('hidden');
-
             const results = data.medicines;
 
-            extractedList.innerHTML = results.map(item =>
-                `<li>
-                    <span><strong>${item.name}</strong> - ${item.purpose}</span>
-                    <span class="badge-time">${item.time}</span>
-                </li>`
-            ).join('');
+            if (!results || results.length === 0) {
+                throw new Error("The picture does not contain any prescription or medicine in it.");
+            }
+
+            uploadArea.classList.add('hidden');
+            if (uploadResult) uploadResult.classList.remove('hidden');
+
+            if (extractedList) {
+                extractedList.innerHTML = results.map(item =>
+                    `<li>
+                        <span><strong>${item.name}</strong> - ${item.purpose}</span>
+                        <span class="badge-time">${item.time}</span>
+                    </li>`
+                ).join('');
+            }
 
             // Allow resetting
             const resetBtn = document.createElement('button');
@@ -210,62 +140,61 @@ document.addEventListener('DOMContentLoaded', () => {
             resetBtn.textContent = 'Upload Another';
             resetBtn.onclick = () => {
                 uploadArea.classList.remove('hidden');
-                uploadResult.classList.add('hidden');
+                if (uploadResult) uploadResult.classList.add('hidden');
                 uploadArea.innerHTML = '<i class="fa-solid fa-cloud-arrow-up upload-icon"></i><p>Click or drag image to upload and extract medicines</p>';
-                fileInput.value = '';
+                if (fileInput) fileInput.value = '';
             };
-            uploadResult.appendChild(resetBtn);
+            if (uploadResult) uploadResult.appendChild(resetBtn);
             
             // Auto populate the prompt with the extracted medicines to make generating the schedule easier
-            const names = results.map(r => r.name).join(', ');
-            instructionInput.value = `Please create a schedule for: ${names}`;
+            if (instructionInput) {
+                const names = results.map(r => r.name).join(', ');
+                instructionInput.value = `Please create a schedule for: ${names}`;
+            }
         })
         .catch(err => {
             console.error("Upload error: ", err);
             // Revert the upload area and show an error alert
             uploadArea.innerHTML = '<i class="fa-solid fa-cloud-arrow-up upload-icon"></i><p>Click or drag image to upload and extract medicines</p>';
-            fileInput.value = '';
+            if (fileInput) fileInput.value = '';
             alert(err.message || 'An error occurred while reading the document.');
         });
     }
 
-    uploadArea.addEventListener('drop', (e) => {
-        e.preventDefault();
-        uploadArea.classList.remove('dragover');
-        if (e.dataTransfer.files.length > 0) {
-            handleUpload(e.dataTransfer.files[0]);
-        }
-    });
 
-    fileInput.addEventListener('change', () => {
-        if (fileInput.files.length > 0) {
-            handleUpload(fileInput.files[0]);
-        }
-    });
+    if (fileInput) {
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                handleUpload(fileInput.files[0]);
+            }
+        });
+    }
 
     // Voice Input Simulation
     const voiceBtn = document.getElementById('voice-btn');
     const instructionInput = document.getElementById('instruction-input');
 
-    voiceBtn.addEventListener('click', () => {
-        if (voiceBtn.classList.contains('recording')) {
-            voiceBtn.classList.remove('recording');
-            voiceBtn.innerHTML = '<i class="fa-solid fa-microphone"></i>';
-        } else {
-            voiceBtn.classList.add('recording');
-            voiceBtn.innerHTML = '<i class="fa-solid fa-stop"></i>';
-            instructionInput.placeholder = "Listening...";
+    if (voiceBtn && instructionInput) {
+        voiceBtn.addEventListener('click', () => {
+            if (voiceBtn.classList.contains('recording')) {
+                voiceBtn.classList.remove('recording');
+                voiceBtn.innerHTML = '<i class="fa-solid fa-microphone"></i>';
+            } else {
+                voiceBtn.classList.add('recording');
+                voiceBtn.innerHTML = '<i class="fa-solid fa-stop"></i>';
+                instructionInput.placeholder = "Listening...";
 
-            // Simulating speech to text
-            setTimeout(() => {
-                if (voiceBtn.classList.contains('recording')) {
-                    voiceBtn.classList.remove('recording');
-                    voiceBtn.innerHTML = '<i class="fa-solid fa-microphone"></i>';
-                    instructionInput.value = "Take Paracetamol in the morning, Amoxicillin in the afternoon, and Vitamin D at night before bed.";
-                }
-            }, 3000);
-        }
-    });
+                // Simulating speech to text
+                setTimeout(() => {
+                    if (voiceBtn.classList.contains('recording')) {
+                        voiceBtn.classList.remove('recording');
+                        voiceBtn.innerHTML = '<i class="fa-solid fa-microphone"></i>';
+                        instructionInput.value = "Take Paracetamol in the morning, Amoxicillin in the afternoon, and Vitamin D at night before bed.";
+                    }
+                }, 3000);
+            }
+        });
+    }
 
     // Generate Schedule Simulation
     const generateBtn = document.getElementById('generate-btn');
@@ -293,117 +222,466 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    generateBtn.addEventListener('click', () => {
-        if (!instructionInput.value.trim()) {
-            instructionInput.value = "Take Paracetamol in the morning, Amoxicillin in the afternoon, and Vitamin D at night.";
-        }
-
-        const btnOriginalText = generateBtn.innerHTML;
-        generateBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating...';
-
-        fetch('/generate_schedule', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ instructions: instructionInput.value })
-        })
-            .then(response => response.json())
-            .then(data => {
-                const formatList = (arr) => arr && arr.length > 0 ? arr.map(item => `<li>${item}</li>`).join('') : '<li style="color:#94a3b8;">None</li>';
-
-                morningList.innerHTML = formatList(data.morning);
-                afternoonList.innerHTML = formatList(data.afternoon || []);
-                nightList.innerHTML = formatList(data.night || []);
-
-                generatedSchedule.classList.remove('hidden');
-                generateBtn.innerHTML = btnOriginalText;
-
-                // Save all generated medicines to the database
-                Object.keys(data).forEach(timeOfDay => {
-                    if (data[timeOfDay]) {
-                        data[timeOfDay].forEach(med => {
-                            fetch('/save_medicine', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({
-                                    medicine_name: med,
-                                    time_of_day: timeOfDay,
-                                    instructions: instructionInput.value
-                                })
-                            }).catch(console.error);
-                        });
-                    }
-                });
+    const refreshMedicineData = () => {
+        fetch('/get_medicines')
+            .then(res => res.json())
+            .then(medicines => {
+                updateIntakeTracker(medicines);
+                updateMedicineHistory(medicines);
+                updateMissedDoses(medicines);
             })
-            .catch(err => {
-                console.error(err);
-                generateBtn.innerHTML = btnOriginalText;
+            .catch(console.error);
+    };
 
-                // Fallback to translations if backend is unavailable
-                const lang = scheduleLang.value;
-                const routine = scheduleTranslations[lang] || scheduleTranslations['en'];
-                morningList.innerHTML = `<li>${routine.morning}</li>`;
-                afternoonList.innerHTML = `<li>${routine.afternoon}</li>`;
-                nightList.innerHTML = `<li>${routine.night}</li>`;
-                generatedSchedule.classList.remove('hidden');
-            });
-    });
+    const getMedicinePurpose = (name) => {
+        const lowerName = name.toLowerCase();
+        if (lowerName.includes('paracetamol')) return 'taken for fever and body pain';
+        if (lowerName.includes('amoxicillin')) return 'taken for bacterial infections';
+        if (lowerName.includes('vitamin d')) return 'taken for bone health and immunity';
+        if (lowerName.includes('dolo')) return 'taken for fever and pain relief';
+        if (lowerName.includes('ibuprofen')) return 'taken for pain and inflammation';
+        if (lowerName.includes('cetirizine')) return 'taken for allergy relief';
+        if (lowerName.includes('pantoprazole')) return 'taken for acidity and gas';
+        return 'taken as prescribed';
+    };
 
-    // Fetch and display saved medicines on load if we are on the dashboard
-    if (currentPath === '/' || currentPath === '/dashboard' || currentPath === '/index.html') {
-        const trackerList = document.querySelector('.tracker-list');
-        if (trackerList) {
-            fetch('/get_medicines')
-                .then(res => res.json())
-                .then(medicines => {
-                    if (medicines.length > 0) {
-                        // Clear mock data and populate with DB items
-                        trackerList.innerHTML = '';
-                        medicines.forEach(item => {
-                            const timeColors = {
-                                'morning': 'bg-primary-soft text-primary',
-                                'afternoon': 'bg-amber-100 text-amber-700',
-                                'evening': 'bg-orange-100 text-orange-700',
-                                'night': 'bg-emerald-100 text-emerald-700'
-                            };
-                            const colorClass = timeColors[item.time_of_day] || 'bg-gray-100 text-gray-700';
-                            
-                            trackerList.innerHTML += `
-                                <div class="tracker-item slide-up">
-                                    <div class="tracker-info">
-                                        <h4>${item.medicine_name}</h4>
-                                        <p>Scheduled for ${item.time_of_day}</p>
-                                    </div>
-                                    <div class="tracker-status">
-                                        <span class="badge ${colorClass}">${item.time_of_day}</span>
-                                        <label class="custom-checkbox">
-                                            <input type="checkbox" class="intake-checkbox">
-                                            <span class="checkmark"></span>
-                                        </label>
-                                    </div>
-                                </div>
-                            `;
-                        });
-
-                        // Reattach checkbox logic for newly rendered items
-                        const newCheckboxes = document.querySelectorAll('.intake-checkbox');
-                        newCheckboxes.forEach(cb => {
-                            cb.addEventListener('change', (e) => {
-                                const trackerItem = e.target.closest('.tracker-item');
-                                if (e.target.checked) {
-                                    trackerItem.style.opacity = '0.6';
-                                    trackerItem.querySelector('h4').style.textDecoration = 'line-through';
-                                } else {
-                                    trackerItem.style.opacity = '1';
-                                    trackerItem.querySelector('h4').style.textDecoration = 'none';
-                                }
-                            });
-                        });
-                    }
-                })
-                .catch(console.error);
+    const cleanupMedicineName = (name) => {
+        // Extract core name (usually first word or two, before "in the morning" etc)
+        const parts = name.split(' ');
+        const commonNames = ['paracetamol', 'amoxicillin', 'vitamin', 'dolo', 'ibuprofen', 'cetirizine', 'pantoprazole'];
+        
+        for (let part of parts) {
+            if (commonNames.includes(part.toLowerCase())) {
+                if (part.toLowerCase() === 'vitamin') return 'Vitamin D';
+                return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+            }
         }
+        return parts[0]; // Fallback to first word
+    };
+
+    const getTimeSlotThresholds = () => {
+        return {
+            'morning': 11,   // Until 11 AM
+            'afternoon': 16, // Until 4 PM
+            'evening': 20,   // Until 8 PM
+            'night': 24      // Until midnight
+        };
+    };
+
+    const getDoseStatus = (timeOfDay, isTaken, currentHour) => {
+        const thresholds = getTimeSlotThresholds();
+        const threshold = thresholds[timeOfDay] || 24;
+
+        if (isTaken) return 'taken';
+        if (currentHour >= threshold) return 'missed';
+        return 'today';
+    };
+
+    const updateIntakeTracker = (medicines) => {
+        const trackerList = document.querySelector('.tracker-list');
+        if (!trackerList) return;
+
+        // Check if we are on the dashboard or medicines page
+        const isMedicinesPage = window.location.pathname.includes('medicines');
+        const showActions = isMedicinesPage;
+
+        if (!medicines || medicines.length === 0) {
+            trackerList.innerHTML = '<div class="empty-state" style="padding: 2rem; text-align: center; color: var(--clr-slate); width: 100%;"><i class="fa-solid fa-pills" style="font-size: 2rem; margin-bottom: 1rem; display: block; opacity: 0.5;"></i><p>No medicines scheduled for today.</p></div>';
+            return;
+        }
+
+        const now = new Date();
+        const currentHour = now.getHours();
+        const todayStr = now.toISOString().split('T')[0];
+        const tomorrow = new Date(now);
+        tomorrow.setDate(now.getDate() + 1);
+        const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+        const categorized = {
+            missed: [],
+            today: [],
+            tomorrow: []
+        };
+
+        medicines.forEach(item => {
+            const todayKey = `taken_${item.id}_${todayStr}`;
+            const isTakenToday = localStorage.getItem(todayKey) === 'true';
+            
+            const thresholds = getTimeSlotThresholds();
+            const threshold = thresholds[item.time_of_day] || 24;
+
+            if (isTakenToday) {
+                categorized.today.push({ ...item, status: 'taken', isTomorrow: false });
+            } else if (currentHour >= threshold) {
+                // If the time is past 11:14pm (as user example), everything unticked for today is "Missed"
+                // OR it's already "Tomorrow's" if it's very late.
+                // The user said: "if the time is yet to come, keep it in todays schedule, if not put it into tomorrows schedule or if it is missed, create another tab"
+                // Actually, if it's 11 PM, Morning/Afternoon/Evening are "Missed", Night is "Today" (if before 12).
+                // If it's 11 PM, a Morning dose for "Tomorrow" is also relevant.
+                
+                categorized.missed.push({ ...item, status: 'missed', isTomorrow: false });
+                // Also add to tomorrow's list because it recurs
+                categorized.tomorrow.push({ ...item, status: 'pending', isTomorrow: true });
+            } else {
+                categorized.today.push({ ...item, status: 'pending', isTomorrow: false });
+            }
+        });
+
+        // Special case: If it's very late (e.g. 11 PM), make tomorrow's doses visible
+        if (currentHour >= 20) { // After 8 PM
+            medicines.forEach(item => {
+                if (!categorized.tomorrow.find(t => t.id === item.id)) {
+                    categorized.tomorrow.push({ ...item, status: 'pending', isTomorrow: true });
+                }
+            });
+        }
+
+        const renderItems = (items, title, datePrefix) => {
+            if (items.length === 0) return;
+            
+            const header = document.createElement('h5');
+            header.style = 'margin: 1rem 0 0.5rem; font-size: 0.85rem; text-transform: uppercase; color: var(--clr-slate); letter-spacing: 0.05em;';
+            header.innerText = title;
+            trackerList.appendChild(header);
+
+            items.forEach(item => {
+                const storageKey = `taken_${item.id}_${datePrefix}`;
+                const isTaken = localStorage.getItem(storageKey) === 'true';
+                
+                const timeSlot = (item.time_of_day || 'morning').toLowerCase();
+                const timeColors = {
+                    'morning': 'bg-primary-soft text-primary',
+                    'afternoon': 'bg-amber-100 text-amber-700',
+                    'evening': 'bg-orange-100 text-orange-700',
+                    'night': 'bg-emerald-100 text-emerald-700'
+                };
+                const colorClass = timeColors[timeSlot] || 'bg-gray-100 text-gray-700';
+                
+                const cleanName = cleanupMedicineName(item.medicine_name);
+                
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'tracker-item slide-up';
+                itemDiv.style = isTaken ? 'opacity: 0.6;' : '';
+                itemDiv.innerHTML = `
+                    ${showActions ? `
+                    <div class="mgt-actions">
+                        <button class="mgt-btn edit" title="Move Time" data-id="${item.id}" data-current="${timeSlot}">
+                            <i class="fa-solid fa-clock"></i>
+                        </button>
+                        <button class="mgt-btn delete" title="Remove Medicine" data-id="${item.id}" data-name="${cleanName}">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>` : ''}
+                    <div class="tracker-info">
+                        <h4 style="${isTaken ? 'text-decoration: line-through;' : ''}">${cleanName}</h4>
+                        <p>${item.isTomorrow ? 'Tomorrow' : 'Scheduled'} for ${timeSlot}</p>
+                    </div>
+                    <div class="tracker-status">
+                        <span class="badge ${colorClass}">${timeSlot}</span>
+                        <label class="custom-checkbox">
+                            <input type="checkbox" class="intake-checkbox" data-id="${item.id}" data-date="${datePrefix}" ${isTaken ? 'checked' : ''}>
+                            <span class="checkmark"></span>
+                        </label>
+                    </div>
+                `;
+                trackerList.appendChild(itemDiv);
+
+                // Attach management event listeners if visible
+                if (showActions) {
+                    const deleteBtn = itemDiv.querySelector('.mgt-btn.delete');
+                    const editBtn = itemDiv.querySelector('.mgt-btn.edit');
+
+                    deleteBtn.addEventListener('click', () => {
+                        const medId = deleteBtn.dataset.id;
+                        const medName = deleteBtn.dataset.name;
+                        showDeleteModal(medId, medName);
+                    });
+
+                    editBtn.addEventListener('click', () => {
+                       const medId = editBtn.dataset.id;
+                       const currentSlot = editBtn.dataset.current;
+                       toggleTimeEdit(itemDiv, medId, currentSlot);
+                    });
+                }
+            });
+        };
+
+        trackerList.innerHTML = '';
+        renderItems(categorized.missed, 'Missed from Today', todayStr);
+        renderItems(categorized.today, 'Today', todayStr);
+        if (currentHour >= 20) {
+            renderItems(categorized.tomorrow, 'For Tomorrow', tomorrowStr);
+        }
+
+        let currentDeleteId = null;
+
+        const showDeleteModal = (id, name) => {
+            const modal = document.getElementById('mgt-modal');
+            const confirmBtn = document.getElementById('modal-confirm');
+            const cancelBtn = document.getElementById('modal-cancel');
+
+            currentDeleteId = id;
+            modal.classList.add('active');
+
+            const closeModal = () => {
+                modal.classList.remove('active');
+                currentDeleteId = null;
+            };
+
+            // Remove existing listeners by cloning (safest way to clear anonymous/accumulated listeners)
+            const newConfirmBtn = confirmBtn.cloneNode(true);
+            const newCancelBtn = cancelBtn.cloneNode(true);
+            confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
+            cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
+
+            newConfirmBtn.addEventListener('click', () => {
+                if (!currentDeleteId) return;
+                fetch(`/delete_medicine/${currentDeleteId}`, { method: 'DELETE' })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success) {
+                            refreshMedicineData();
+                            closeModal();
+                        }
+                    })
+                    .catch(err => {
+                        console.error('Delete failed:', err);
+                        closeModal();
+                    });
+            });
+
+            newCancelBtn.addEventListener('click', closeModal);
+            
+            // Close on backdrop click
+            modal.onclick = (e) => {
+                if (e.target === modal) closeModal();
+            };
+        };
+
+        const toggleTimeEdit = (container, id, current) => {
+            const statusDiv = container.querySelector('.tracker-status');
+            const slots = ['morning', 'afternoon', 'evening', 'night'];
+            
+            const select = document.createElement('select');
+            select.className = 'time-selector';
+            slots.forEach(slot => {
+                const opt = document.createElement('option');
+                opt.value = slot;
+                opt.textContent = slot.charAt(0).toUpperCase() + slot.slice(1);
+                opt.selected = slot === current;
+                select.appendChild(opt);
+            });
+
+            const originalContent = statusDiv.innerHTML;
+            statusDiv.innerHTML = '';
+            statusDiv.appendChild(select);
+
+            select.focus();
+            select.addEventListener('change', () => {
+                const newTime = select.value;
+                fetch(`/update_medicine/${id}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ time_of_day: newTime })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) refreshMedicineData();
+                })
+                .catch(() => {
+                    statusDiv.innerHTML = originalContent;
+                });
+            });
+
+            select.addEventListener('blur', () => {
+                setTimeout(() => {
+                    if (statusDiv.contains(select)) statusDiv.innerHTML = originalContent;
+                }, 200);
+            });
+        };
+
+        let allTodayTaken = categorized.today.every(item => {
+             const key = `taken_${item.id}_${todayStr}`;
+             return localStorage.getItem(key) === 'true';
+        });
+
+        if (allTodayTaken && categorized.today.length > 0) {
+            const completionMsg = document.createElement('div');
+            completionMsg.className = 'completion-card slide-up';
+            completionMsg.style = 'margin-top: 1.5rem; padding: 1.5rem; background: var(--clr-bg-success); color: var(--clr-success); border-radius: 12px; text-align: center; font-weight: 600; border: 1px solid var(--clr-success-soft);';
+            completionMsg.innerHTML = '<i class="fa-solid fa-cloud-sun" style="font-size: 2rem; display: block; margin-bottom: 0.5rem; opacity: 0.8;"></i><p>All medicines taken for today!</p><span style="font-size: 0.85rem; font-weight: 400; opacity: 0.8;">Focusing on tomorrow\'s schedule now.</span>';
+            trackerList.appendChild(completionMsg);
+        }
+
+        // Reattach checkbox logic
+        trackerList.querySelectorAll('.intake-checkbox').forEach(cb => {
+            cb.addEventListener('change', (e) => {
+                const medId = e.target.dataset.id;
+                const targetDate = e.target.dataset.date;
+                const isChecked = e.target.checked;
+                
+                localStorage.setItem(`taken_${medId}_${targetDate}`, isChecked);
+                refreshMedicineData();
+            });
+        });
+    };
+
+    const updateMissedDoses = (medicines) => {
+        const panel = document.getElementById('missed-doses-panel');
+        const list = document.getElementById('missed-list');
+        if (!panel || !list) return;
+
+        const now = new Date();
+        const currentHour = now.getHours();
+        const datePrefix = now.toISOString().split('T')[0];
+
+        const slotsOrder = { 'morning': 12, 'afternoon': 17, 'evening': 21, 'night': 24 };
+        
+        const missed = medicines.filter(item => {
+            const isTaken = localStorage.getItem(`taken_${item.id}_${datePrefix}`) === 'true';
+            const deadline = slotsOrder[item.time_of_day.toLowerCase()] || 0;
+            return !isTaken && currentHour >= deadline;
+        });
+
+        if (missed.length > 0) {
+            panel.classList.remove('hidden');
+            panel.classList.add('active');
+            list.innerHTML = missed.map(item => `
+                <div class="missed-item">
+                    <div>
+                        <h4>${cleanupMedicineName(item.medicine_name)}</h4>
+                        <p>Missed ${item.time_of_day} dosage</p>
+                    </div>
+                </div>
+            `).join('');
+        } else {
+            panel.classList.add('hidden');
+            panel.classList.remove('active');
+        }
+    };
+
+    const updateMedicineHistory = (medicines) => {
+        const historyTable = document.querySelector('.medicine-table tbody');
+        if (!historyTable) return;
+
+        if (!medicines || medicines.length === 0) {
+            historyTable.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 2rem; color: var(--clr-slate);">No prescription history available.</td></tr>';
+            return;
+        }
+
+        historyTable.innerHTML = '';
+        const isMedicinesPage = window.location.pathname.includes('medicines') || window.location.pathname.includes('history');
+
+        medicines.forEach(item => {
+            const cleanName = cleanupMedicineName(item.medicine_name);
+            const purpose = getMedicinePurpose(item.medicine_name);
+            const addedDate = item.created_at ? new Date(item.created_at).toLocaleDateString() : new Date().toLocaleDateString();
+            
+            historyTable.innerHTML += `
+                <tr>
+                    <td><strong>${cleanName}</strong></td>
+                    <td>${purpose}</td>
+                    <td>${addedDate}</td>
+                    <td style="display: flex; gap: 10px; align-items: center;">
+                        <span class="status-badge active" data-i18n="statusActive">Active</span>
+                        ${isMedicinesPage ? `
+                        <button class="mgt-btn delete table-action" data-id="${item.id}" data-name="${cleanName}" style="padding: 2px 8px; font-size: 0.7rem; display: flex;">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>` : ''}
+                    </td>
+                </tr>
+            `;
+        });
+
+        if (isMedicinesPage) {
+            historyTable.querySelectorAll('.table-action.delete').forEach(btn => {
+                btn.onclick = () => showDeleteModal(btn.dataset.id, btn.dataset.name);
+            });
+        }
+    };
+
+    if (generateBtn) {
+        generateBtn.addEventListener('click', () => {
+            if (!instructionInput.value.trim()) {
+                instructionInput.value = "Take Paracetamol in the morning, Amoxicillin in the afternoon, and Vitamin D at night.";
+            }
+
+            const btnOriginalText = generateBtn.innerHTML;
+            generateBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating...';
+
+            fetch('/generate_schedule', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ instructions: instructionInput.value })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    const formatList = (arr) => {
+                        if (arr && arr.length > 0) {
+                            return arr.map(item => `
+                                <li class="schedule-med-item" style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--clr-border-light);">
+                                    <i class="fa-solid fa-circle-check" style="color: var(--clr-success); font-size: 0.9rem;"></i>
+                                    <span>${item}</span>
+                                </li>
+                            `).join('');
+                        } else {
+                            return '<li style="color:#94a3b8; font-style: italic; list-style: none; padding: 8px 0;">None scheduled</li>';
+                        }
+                    };
+
+                    morningList.innerHTML = formatList(data.morning);
+                    afternoonList.innerHTML = formatList(data.afternoon || []);
+                    nightList.innerHTML = formatList(data.night || []);
+
+                    generatedSchedule.classList.remove('hidden');
+                    // Smooth scroll to generated schedule
+                    generatedSchedule.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    
+                    generateBtn.innerHTML = btnOriginalText;
+
+                    const savePromises = [];
+                    Object.keys(data).forEach(timeOfDay => {
+                        if (data[timeOfDay]) {
+                            data[timeOfDay].forEach(med => {
+                                const p = fetch('/save_medicine', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                        medicine_name: med,
+                                        time_of_day: timeOfDay,
+                                        instructions: instructionInput.value
+                                    })
+                                });
+                                savePromises.push(p);
+                            });
+                        }
+                    });
+
+                    Promise.all(savePromises).then(() => {
+                        console.log("DEBUG: All medicines saved, refreshing data");
+                        // Important: Reset instructions to prevent multi-save on refresh
+                        // instructionInput.value = ''; 
+                        refreshMedicineData();
+                        if ("Notification" in window && Notification.permission === "granted") {
+                            new Notification("Prescripto", {
+                                body: "Your medicine schedule has been updated!",
+                                icon: "assets/logo.png"
+                            });
+                        }
+                    }).catch(err => {
+                        console.error("DEBUG: Save promised failed", err);
+                        refreshMedicineData(); // Refresh anyway to show what we have
+                    });
+                })
+                .catch(err => {
+                    console.error(err);
+                    generateBtn.innerHTML = btnOriginalText;
+                });
+        });
     }
 
+    // Initial load
+    refreshMedicineData();
     // Intake Tracker Strike-through
     const checkboxes = document.querySelectorAll('.intake-checkbox');
     checkboxes.forEach(cb => {
@@ -421,8 +699,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Update Date
     const dateSpan = document.getElementById('current-date');
-    const today = new Date();
-    dateSpan.textContent = today.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    if (dateSpan) {
+        const today = new Date();
+        dateSpan.textContent = today.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    }
 
     // Search Bar filtering
     const searchInput = document.querySelector('.search-bar input');
@@ -637,7 +917,12 @@ document.addEventListener('DOMContentLoaded', () => {
             colDate: "Date Added",
             colStatus: "Status",
             statusActive: "Active",
-            statusPast: "Past"
+            statusPast: "Past",
+            themeText: "Dark Mode",
+            switchAccount: "Switch Account",
+            helpText: "Help Center",
+            feedbackText: "Feedback",
+            logoutText: "Log Out"
         },
         hi: {
             settingsTitle: "स्थानीयकरण और भाषा सेटिंग्स",
@@ -704,7 +989,12 @@ document.addEventListener('DOMContentLoaded', () => {
             colDate: "जोड़ने की तारीख",
             colStatus: "स्थिति",
             statusActive: "सक्रिय",
-            statusPast: "पुराना"
+            statusPast: "पुराना",
+            themeText: "डार्क मोड",
+            switchAccount: "खाता बदलें",
+            helpText: "सहायता केंद्र",
+            feedbackText: "प्रतिक्रिया",
+            logoutText: "लॉग आउट"
         },
         kn: {
             settingsTitle: "ಸ್ಥಳೀಕರಣ ಮತ್ತು ಭಾಷಾ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
@@ -771,7 +1061,12 @@ document.addEventListener('DOMContentLoaded', () => {
             colDate: "ಸೇರಿಸಲಾದ ದಿನಾಂಕ",
             colStatus: "ಸ್ಥಿತಿ",
             statusActive: "ಸಕ್ರಿಯ",
-            statusPast: "ಹಳೆಯದು"
+            statusPast: "ಹಳೆಯದು",
+            themeText: "ಡಾರ್ಕ್ ಮೋಡ್",
+            switchAccount: "ಖಾತೆ ಬದಲಿಸಿ",
+            helpText: "ಸಹಾಯ ಕೇಂದ್ರ",
+            feedbackText: "ಅಭಿಪ್ರಾಯ",
+            logoutText: "ಲಾಗ್ ಔಟ್"
         },
         ta: {
             settingsTitle: "உள்ளூர்மயமாக்கல் மற்றும் மொழி அமைப்புகள்",
@@ -838,7 +1133,12 @@ document.addEventListener('DOMContentLoaded', () => {
             colDate: "சேர்க்கப்பட்ட தேதி",
             colStatus: "நிலை",
             statusActive: "செயலில்",
-            statusPast: "கடந்த"
+            statusPast: "கடந்த காலம்",
+            themeText: "டார்க் பயன்முறை",
+            switchAccount: "கணக்கை மாற்றவும்",
+            helpText: "உதவி மையம்",
+            feedbackText: "கருத்து",
+            logoutText: "வெளியேறு"
         },
         te: {
             settingsTitle: "స్థానికీకరణ మరియు భాషా సెట్ంగ్‌లు",
@@ -905,7 +1205,12 @@ document.addEventListener('DOMContentLoaded', () => {
             colDate: "జోడించిన తేదీ",
             colStatus: "స్టేటస్",
             statusActive: "యాక్టివ్",
-            statusPast: "గతంలో"
+            statusPast: "గతంలో",
+            themeText: "డార్క్ మోడ్",
+            switchAccount: "ఖాతాను మార్చండి",
+            helpText: "సహాయ కేంద్రం",
+            feedbackText: "అభిప్రాయం",
+            logoutText: "లాగ్ అవుట్"
         }
     };
 
@@ -933,10 +1238,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const globalLang = document.getElementById('global-lang');
         const pageLangSelector = document.getElementById('page-lang-selector');
         const schedLangEl = document.getElementById('schedule-lang');
+        const dropdownLangEl = document.getElementById('dropdown-lang');
         
         if (globalLang && globalLang.value !== lang) globalLang.value = lang;
         if (pageLangSelector && pageLangSelector.value !== lang) pageLangSelector.value = lang;
         if (schedLangEl && schedLangEl.value !== lang) schedLangEl.value = lang;
+        if (dropdownLangEl && dropdownLangEl.value !== lang) dropdownLangEl.value = lang;
 
         // Save language selection globally
         localStorage.setItem('prescripto_lang', lang);
@@ -985,16 +1292,39 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (data && data.user) {
                     const user = data.user;
                     
-                    // Update global avatar and name if they exist
-                    const avatar = document.querySelector('.user-profile img');
-                    if (avatar) {
+                    // Update all avatars and profile images with initials
+                    const avatars = document.querySelectorAll('.avatar, .profile-img-large');
+                    avatars.forEach(avatar => {
                         const nameForUrl = encodeURIComponent(user.name || user.username || 'User');
-                        avatar.src = `https://ui-avatars.com/api/?name=${nameForUrl}&background=e0f2fe&color=0284c7`;
-                    }
+                        const size = avatar.classList.contains('profile-img-large') ? 200 : 100;
+                        avatar.src = `https://ui-avatars.com/api/?name=${nameForUrl}&background=e0f2fe&color=0284c7&size=${size}`;
+                    });
+
+                    // Update side-panel profile information globally
+                    const nameVal = user.name || user.username || 'User';
+                    const sideName = document.getElementById('side-profile-name');
+                    if (sideName) sideName.textContent = nameVal;
+                    
+                    const sideAge = document.getElementById('side-profile-age');
+                    if (sideAge) sideAge.textContent = user.age ? `${user.age} Years` : 'N/A';
+                    
+                    const sideGender = document.getElementById('side-profile-gender');
+                    if (sideGender) sideGender.textContent = user.gender || 'N/A';
+                    
+                    const sideConditions = document.getElementById('side-profile-conditions');
+                    if (sideConditions) sideConditions.textContent = user.conditions || 'None recorded';
+
+                    // Update any other h2 or headers that might have hardcoded names in side panels
+                    document.querySelectorAll('.profile-details .info h2').forEach(h2 => {
+                        if (h2.textContent === 'John Doe' || h2.textContent === 'Loading...') {
+                            h2.textContent = nameVal;
+                        }
+                    });
                     
                     // Populate Profile Page if we are on it
                     if (currentPath === '/profile' || currentPath === '/profile.html') {
-                        document.getElementById('profile-display-name').textContent = user.name || user.username || 'N/A';
+                        const profileDisplayName = document.getElementById('profile-display-name');
+                        if (profileDisplayName) profileDisplayName.textContent = nameVal;
                         document.getElementById('profile-display-age').textContent = user.age ? `${user.age} Years` : 'N/A';
                         document.getElementById('profile-display-gender').textContent = user.gender || 'N/A';
                         document.getElementById('profile-display-blood').textContent = user.blood_group || 'N/A';
@@ -1029,9 +1359,82 @@ document.addEventListener('DOMContentLoaded', () => {
                      if (user.language_setting && user.language_setting !== (localStorage.getItem('prescripto_lang') || 'en')) {
                         applyTranslations(user.language_setting);
                     }
+
+                    // Update dropdown user info
+                    const dropdownName = document.getElementById('dropdown-user-name');
+                    if (dropdownName) dropdownName.textContent = nameVal;
                 }
             })
             .catch(console.error);
+    }
+
+    // -- PROFILE DROPDOWN LOGIC --
+    const profileTrigger = document.getElementById('profile-trigger');
+    const profileDropdown = document.getElementById('profile-dropdown');
+    
+    if (profileTrigger && profileDropdown) {
+        profileTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            profileTrigger.classList.toggle('active');
+            profileDropdown.classList.toggle('active');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!profileTrigger.contains(e.target) && !profileDropdown.contains(e.target)) {
+                profileTrigger.classList.remove('active');
+                profileDropdown.classList.remove('active');
+            }
+        });
+
+        // Theme Toggle Action
+        const themeToggle = document.getElementById('theme-toggle');
+        if (themeToggle) {
+            themeToggle.addEventListener('click', (e) => {
+                const isDark = document.body.classList.contains('dark-mode');
+                setTheme(isDark ? 'light' : 'dark');
+            });
+        }
+
+        // Dropdown Language Selector
+        const dropdownLang = document.getElementById('dropdown-lang');
+        if (dropdownLang) {
+            // Set initial value
+            dropdownLang.value = localStorage.getItem('prescripto_lang') || 'en';
+            
+            dropdownLang.addEventListener('change', (e) => {
+                const newLang = e.target.value;
+                localStorage.setItem('prescripto_lang', newLang);
+                applyTranslations(newLang);
+                
+                // Update language in DB if logged in
+                fetch('/api/profile', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ language_setting: newLang })
+                }).catch(console.error);
+            });
+        }
+
+        // Help & Feedback
+        const helpBtn = document.getElementById('help-btn');
+        const feedbackBtn = document.getElementById('feedback-btn');
+
+        if (helpBtn) {
+            helpBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                alert("Prescripto Help Center: \n1. Use the Schedule Generator by typing instructions.\n2. Upload clear photos of prescriptions for extraction.\n3. Mark medicines as taken in the Intake Tracker.\nFor more assistance, contact support@prescripto.com");
+            });
+        }
+
+        if (feedbackBtn) {
+            feedbackBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const feedback = prompt("We value your feedback! Please tell us how we can improve Prescripto:");
+                if (feedback) {
+                    alert("Thank you for your feedback! Our team will review it.");
+                }
+            });
+        }
     }
 
     // Toggle logic for Edit Profile
@@ -1100,5 +1503,80 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         newLogout.innerHTML = '<i class="fa-solid fa-arrow-right-from-bracket"></i> Log Out';
         newLogout.id = 'btn-logout'; // preserve ID
+    }
+
+    // -- NOTIFICATION & REMINDER LOGIC --
+    const notifyBtn = document.getElementById('enable-notifications-btn');
+    if (notifyBtn) {
+        // Update button state based on current permission
+        if (Notification.permission === 'granted') {
+            notifyBtn.innerHTML = '<i class="fa-solid fa-check"></i> Notifications Enabled';
+            notifyBtn.style.background = '#dcfce7';
+            notifyBtn.style.color = '#16a34a';
+            notifyBtn.style.borderColor = '#16a34a';
+        }
+
+        notifyBtn.addEventListener('click', () => {
+            Notification.requestPermission().then(permission => {
+                if (permission === 'granted') {
+                    notifyBtn.innerHTML = '<i class="fa-solid fa-check"></i> Notifications Enabled';
+                    notifyBtn.style.background = '#dcfce7';
+                    notifyBtn.style.color = '#16a34a';
+                    notifyBtn.style.borderColor = '#16a34a';
+                    new Notification("Prescripto", { body: "You will now receive medicine reminders!", icon: 'assets/logo.png' });
+                } else if (permission === 'denied') {
+                    alert("Notification permission denied. Please enable them in your browser settings to receive reminders.");
+                }
+            });
+        });
+    }
+
+    // Checking for due medicines
+    const checkReminders = () => {
+        if (Notification.permission !== 'granted') return;
+
+        fetch('/get_medicines')
+            .then(res => res.json())
+            .then(medicines => {
+                const now = new Date();
+                const currentHour = now.getHours();
+                const currentDay = now.toDateString();
+
+                // Simple mapping of slots to hours
+                const slots = {
+                    'morning': 8,
+                    'afternoon': 13,
+                    'evening': 18,
+                    'night': 21
+                };
+
+                medicines.forEach(med => {
+                    const slotName = med.time_of_day.toLowerCase();
+                    const targetHour = slots[slotName];
+                    
+                    if (targetHour === undefined) return;
+
+                    // If current hour matches the target hour
+                    // and we haven't notified for this medicine today yet
+                    const notificationKey = `notified_${med.id}_${currentDay}`;
+                    
+                    if (currentHour === targetHour && !localStorage.getItem(notificationKey)) {
+                        new Notification("Medicine Reminder", {
+                            body: `It's time to take your ${med.medicine_name}.`,
+                            icon: 'assets/logo.png',
+                            badge: 'assets/logo.png'
+                        });
+                        localStorage.setItem(notificationKey, 'true');
+                    }
+                });
+            })
+            .catch(err => console.log("Checking reminders skipped (user might not be logged in or server down)"));
+    };
+
+    // Check once a minute
+    setInterval(checkReminders, 60000);
+    // Also check shortly after load
+    if (Notification.permission === 'granted') {
+        setTimeout(checkReminders, 3000);
     }
 });

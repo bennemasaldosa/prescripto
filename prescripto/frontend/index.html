@@ -8,7 +8,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
 <body>
@@ -17,7 +16,10 @@
         <aside class="sidebar" id="sidebar">
             <a href="/" style="text-decoration: none; color: inherit; display: block;">
                 <div class="sidebar-header">
-                    <i class="fa-solid fa-notes-medical logo-icon"></i>
+                    <div class="logo-container">
+                        <div class="heartbeat-bg"></div>
+                        <img src="assets/logo.png" alt="Logo" class="logo-img">
+                    </div>
                     <h2>Prescripto</h2>
                 </div>
             </a>
@@ -27,7 +29,6 @@
                 <li><a href="/medicines"><i class="fa-solid fa-pills"></i> <span data-i18n="navMedicine">Medicine List</span></a></li>
                 <li><a href="/history"><i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="navHistory">Prescription History</span></a></li>
                 <li><a href="/profile"><i class="fa-regular fa-user"></i> <span data-i18n="navProfile">Profile</span></a></li>
-                <li><a href="/settings"><i class="fa-solid fa-language"></i> <span data-i18n="navSettings">Language Settings</span></a></li>
             </ul>
         </aside>
 
@@ -43,14 +44,59 @@
                     </div>
                 </div>
                 <div class="header-right">
-                    <select class="language-selector" id="global-lang">
-                        <option value="en">English</option>
-                        <option value="hi">Hindi</option>
-                        <option value="kn">Kannada</option>
-                    </select>
-                    <div class="user-profile">
-                        <img src="https://ui-avatars.com/api/?name=John+Doe&background=e0f2fe&color=0284c7"
-                            alt="User Avatar" class="avatar">
+                    <div class="user-profile-container">
+                        <div class="user-profile" id="profile-trigger" style="cursor: pointer;">
+                            <img src="https://ui-avatars.com/api/?name=John+Doe&background=e0f2fe&color=0284c7"
+                                alt="User Avatar" class="avatar">
+                        </div>
+                        <div class="profile-dropdown" id="profile-dropdown">
+                            <div class="dropdown-header">
+                                <span id="dropdown-user-name">Loading...</span>
+                                <small id="dropdown-user-role">Patient</small>
+                            </div>
+                            
+                            <div class="dropdown-item theme-switch-item" id="theme-toggle">
+                                <i class="fa-solid fa-moon moon-icon"></i>
+                                <i class="fa-solid fa-sun sun-icon"></i>
+                                <span data-i18n="themeText">Dark Mode</span>
+                                <div class="toggle-switch"></div>
+                            </div>
+
+                            <div class="dropdown-divider"></div>
+
+                            <a href="/profile" class="dropdown-item">
+                                <i class="fa-regular fa-user"></i> <span data-i18n="navProfile">My Profile</span>
+                            </a>
+                            
+                            <div class="dropdown-item lang-dropdown-item">
+                                <i class="fa-solid fa-language"></i>
+                                <select class="dropdown-lang-select" id="dropdown-lang">
+                                    <option value="en">English</option>
+                                    <option value="hi">Hindi</option>
+                                    <option value="kn">Kannada</option>
+                                </select>
+                            </div>
+
+                            <div class="dropdown-divider"></div>
+
+                            <a href="/login" class="dropdown-item">
+                                <i class="fa-solid fa-users-viewfinder"></i> <span data-i18n="switchAccount">Switch Account</span>
+                            </a>
+                            
+                            <a href="#" class="dropdown-item" id="help-btn">
+                                <i class="fa-solid fa-circle-question"></i> <span data-i18n="helpText">Help Center</span>
+                            </a>
+                            
+                            <a href="#" class="dropdown-item" id="feedback-btn">
+                                <i class="fa-solid fa-comment-dots"></i> <span data-i18n="feedbackText">Feedback</span>
+                            </a>
+
+                            <div class="dropdown-divider"></div>
+                            
+                            <a href="/api/logout" class="dropdown-item logout">
+                                <i class="fa-solid fa-arrow-right-from-bracket"></i> <span data-i18n="logoutText">Log Out</span>
+                            </a>
+                        </div>
                     </div>
                 </div>
             </header>
@@ -98,18 +144,29 @@
                     </div>
                 </div>
 
-                <!-- Chart Section -->
-                <div class="chart-panel panel">
-                    <div class="panel-header">
-                        <h3 data-i18n="chartTitle">Compliance & Upload Trends</h3>
-                        <div class="chart-options">
-                            <button class="active" data-i18n="chartDay">Day</button>
-                            <button data-i18n="chartWeek">Week</button>
-                            <button data-i18n="chartMonth">Month</button>
+                <!-- Dashboard dynamic features -->
+                <div class="features-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                    <!-- Missed Doses Panel -->
+                    <div id="missed-doses-panel" class="panel missed-panel hidden">
+                        <div class="panel-header">
+                            <h3 style="color: #e11d48;"><i class="fa-solid fa-circle-exclamation"></i> Missed Doses</h3>
+                        </div>
+                        <div id="missed-list" class="missed-list">
+                            <!-- Populated by JS -->
                         </div>
                     </div>
-                    <div class="chart-container">
-                        <canvas id="complianceChart"></canvas>
+
+                    <!-- Health Suggestions Panel -->
+                    <div class="panel suggestions-panel">
+                        <div class="panel-header">
+                            <h3><i class="fa-solid fa-lightbulb" style="color: #fbbf24;"></i> Health Suggestions</h3>
+                        </div>
+                        <div id="suggestions-content" class="suggestions-content">
+                            <div class="suggestion-item active">
+                                <i class="fa-solid fa-droplet"></i>
+                                <p>Stay hydrated! Aim for at least 8 glasses of water today.</p>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -126,10 +183,10 @@
                                 <img src="https://ui-avatars.com/api/?name=John+Doe&background=e0f2fe&color=0284c7&size=100"
                                     alt="John Doe" class="profile-img-large">
                                 <div class="info">
-                                    <h2>John Doe</h2>
-                                    <p><strong data-i18n="labelAge">Age:</strong> 45</p>
-                                    <p><strong data-i18n="labelGender">Gender:</strong> Male</p>
-                                    <p><strong data-i18n="labelConditions">Conditions:</strong> Hypertension, Mild Asthma</p>
+                                    <h2 id="side-profile-name">Loading...</h2>
+                                    <p><strong data-i18n="labelAge">Age:</strong> <span id="side-profile-age">-</span></p>
+                                    <p><strong data-i18n="labelGender">Gender:</strong> <span id="side-profile-gender">-</span></p>
+                                    <p><strong data-i18n="labelConditions">Conditions:</strong> <span id="side-profile-conditions">-</span></p>
                                 </div>
                             </div>
                         </div>
@@ -185,7 +242,9 @@
                             <div class="upload-area" id="upload-area">
                                 <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
                                 <p data-i18n="uploadDesc">Click or drag image to upload and extract medicines</p>
-                                <input type="file" id="file-input" hidden accept="image/*">
+                                <p style="color: var(--clr-gray); font-size: 0.9rem; margin-top: 1rem;" data-i18n="uploadFormats">Supported formats: JPG,
+                            PNG, WEBP, AVIF, PDF (Max 10MB)</p>
+                                <input type="file" id="file-input" hidden accept="image/*,.pdf,image/avif,image/webp">
                             </div>
                             <div id="upload-result" class="hidden">
                                 <h4 data-i18n="extractResult">Extraction Result</h4>
@@ -205,36 +264,7 @@
                                 <span class="date-badge" id="current-date">Today</span>
                             </div>
                             <div class="tracker-list">
-                                <div class="tracker-item">
-                                    <div class="tracker-info">
-                                        <h4>Paracetamol <span class="badge-time" data-i18n="timeMorning">Morning</span></h4>
-                                        <p>Fever relief</p>
-                                    </div>
-                                    <label class="custom-checkbox">
-                                        <input type="checkbox" class="intake-checkbox">
-                                        <span class="checkmark"></span>
-                                    </label>
-                                </div>
-                                <div class="tracker-item">
-                                    <div class="tracker-info">
-                                        <h4>Amoxicillin <span class="badge-time" data-i18n="timeAfternoon">Afternoon</span></h4>
-                                        <p>Antibiotic</p>
-                                    </div>
-                                    <label class="custom-checkbox">
-                                        <input type="checkbox" class="intake-checkbox">
-                                        <span class="checkmark"></span>
-                                    </label>
-                                </div>
-                                <div class="tracker-item">
-                                    <div class="tracker-info">
-                                        <h4>Vitamin D <span class="badge-time" data-i18n="timeNight">Night</span></h4>
-                                        <p>Bone health</p>
-                                    </div>
-                                    <label class="custom-checkbox">
-                                        <input type="checkbox" class="intake-checkbox">
-                                        <span class="checkmark"></span>
-                                    </label>
-                                </div>
+                                <!-- Dynamic content -->
                             </div>
                         </div>
 
@@ -249,30 +279,11 @@
                                         <tr>
                                             <th data-i18n="colMedicine">Medicine</th>
                                             <th data-i18n="colDescription">Description</th>
+                                            <th data-i18n="colDate">Date Added</th>
                                             <th data-i18n="colStatus">Status</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td><strong>Paracetamol</strong></td>
-                                            <td>Fever and pain relief</td>
-                                            <td><span class="status-badge active">Active</span></td>
-                                        </tr>
-                                        <tr>
-                                            <td><strong>Amoxicillin</strong></td>
-                                            <td>Treats bacterial infections</td>
-                                            <td><span class="status-badge active">Active</span></td>
-                                        </tr>
-                                        <tr>
-                                            <td><strong>Vitamin D</strong></td>
-                                            <td>Supports bone health</td>
-                                            <td><span class="status-badge active">Active</span></td>
-                                        </tr>
-                                        <tr>
-                                            <td><strong>Ibuprofen</strong></td>
-                                            <td>Anti-inflammatory</td>
-                                            <td><span class="status-badge inactive" data-i18n="statusPast">Past</span></td>
-                                        </tr>
+                                    <tbody><!-- Dynamic content -->
                                     </tbody>
                                 </table>
                             </div>
@@ -282,7 +293,25 @@
             </div>
         </main>
     </div>
+    <!-- Management Modal -->
+    <div id="mgt-modal" class="modal-overlay">
+        <div class="modal-content slide-up">
+            <div class="modal-header">
+                <i class="fa-solid fa-circle-question" style="font-size: 2.5rem; color: var(--clr-primary); margin-bottom: 1rem;"></i>
+                <h3>Are you sure you are done with the dosage?</h3>
+                <p>This will remove the medicine from your recurring schedule.</p>
+            </div>
+            <div class="modal-actions" style="display: flex; gap: 1rem; margin-top: 2rem;">
+                <button id="modal-confirm" class="btn btn-primary" style="flex: 1;">Yes, I'm done</button>
+                <button id="modal-cancel" class="btn btn-outline" style="flex: 1;">No, keep it</button>
+            </div>
+        </div>
+    </div>
+
     <script src="script.js"></script>
 </body>
 
 </html>
+
+
+
